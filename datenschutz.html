@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Datenschutzerklärung – Knirps-Arena</title>
+<style>
+:root{--bg:#F3F7FB;--fg:#1B2630;--mut:#51606E;--card:#fff;--line:#D5DEE8;--acc:#2F7FD0}
+@media (prefers-color-scheme:dark){:root{--bg:#141B26;--fg:#E8EEF5;--mut:#A3B0BF;--card:#1D2735;--line:#2E3B4C;--acc:#7DB6F5}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;padding:20px max(16px,env(safe-area-inset-left)) 48px}
+main{max-width:720px;margin:0 auto}h1{font-size:28px;line-height:1.2;margin:8px 0 4px}h2{font-size:19px;margin:0 0 6px}
+p,li{margin:6px 0}ul{padding-left:20px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:12px 0}
+a{color:var(--acc)}.mut{color:var(--mut);font-size:14px}.todo{background:#FFE9A8;color:#4A3600;border-radius:6px;padding:0 5px;font-weight:600}
+.back{display:inline-block;margin-bottom:6px;font-weight:700;text-decoration:none}
+</style></head><body><main>
+<a class="back" href="./">← Zurück zum Spiel</a>
+<h1>Datenschutzerklärung</h1>
+<p class="mut">Stand: November 2026 · Gilt für das Spiel „Knirps-Arena“ (Web-App) und die dazugehörige Konto-Funktion.</p>
+
+<section><h2>1. Verantwortlicher</h2>
+<p><span class="todo">[Vor- und Nachname]</span><br><span class="todo">[Straße Hausnummer, PLZ Ort]</span><br>E-Mail: <span class="todo">[Kontakt-E-Mail]</span></p>
+<p class="mut">Weitere Angaben stehen im Impressum.</p></section>
+
+<section><h2>2. Das Wichtigste in Kürze</h2>
+<ul><li>Du kannst Knirps-Arena <b>ohne Konto</b> spielen. Dann bleibt dein Spielstand nur auf deinem Gerät.</li>
+<li>Nur wenn du dir ein <b>Konto</b> anlegst, wird dein Spielstand in einer Cloud gespeichert, damit du auf mehreren Geräten spielen kannst.</li>
+<li>Es gibt <b>keine Werbung</b> und <b>kein Tracking</b> zu Analyse- oder Marketingzwecken.</li></ul></section>
+
+<section><h2>3. Hosting (GitHub Pages)</h2>
+<p>Die Seite wird über GitHub Pages ausgeliefert (GitHub Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA; ein Unternehmen der Microsoft-Gruppe). Beim Aufruf verarbeitet GitHub technisch notwendige Verbindungsdaten, insbesondere deine IP-Adresse, Datum und Uhrzeit sowie die aufgerufene Datei. Ich habe darauf keinen Zugriff.</p>
+<p>Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren und stabilen Bereitstellung). Für Übermittlungen in die USA stützt sich GitHub auf das EU-US Data Privacy Framework bzw. Standardvertragsklauseln.</p></section>
+
+<section><h2>4. Schriftarten (Google Fonts)</h2>
+<p>Zur Darstellung der Schriften („Lilita One“, „Nunito“) werden diese beim Aufruf von den Servern von Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland) geladen. Dabei erhält Google deine IP-Adresse.</p>
+<p>Rechtsgrundlage: Art. 6 Abs. 1 lit. f DSGVO.</p>
+<p class="todo">Empfehlung: Schriften lokal einbinden, dann entfällt dieser Abschnitt.</p></section>
+
+<section><h2>5. Lokale Speicherung auf deinem Gerät</h2>
+<p>Das Spiel speichert Daten im Speicher deines Browsers (localStorage) und nutzt einen Service Worker, damit es auch offline funktioniert. Gespeichert werden z. B. Spielername, Trophäen, Münzen, Juwelen, Decks, Einstellungen und Spielfortschritt. Diese Daten verlassen dein Gerät nicht, solange du kein Konto nutzt, und sind für den Betrieb des Spiels technisch erforderlich (§ 25 Abs. 2 Nr. 2 TDDDG; Art. 6 Abs. 1 lit. b bzw. f DSGVO). Du kannst sie jederzeit in den Browsereinstellungen löschen; dann geht der lokale Spielstand verloren.</p></section>
+
+<section><h2>6. Konto und Cloud-Spielstand (Google Firebase)</h2>
+<p>Wenn du ein Konto anlegst oder dich anmeldest, nutzt das Spiel die Dienste <b>Firebase Authentication</b> und <b>Cloud Firestore</b> von Google (Google Ireland Limited, Irland; ggf. Google LLC, USA).</p>
+<p><b>Verarbeitete Daten:</b></p>
+<ul>
+<li>Anmeldedaten: E-Mail-Adresse und Passwort (das Passwort wird von Firebase nur verschlüsselt/gehasht gespeichert; ich kann es nicht lesen). Bei „Mit Apple anmelden“: die von Apple freigegebene E-Mail-Adresse (ggf. eine Weiterleitungsadresse) und ggf. dein Name.</li>
+<li>Eine zufällige Konto-Kennung (UID).</li>
+<li>Spieldaten: kompletter Spielstand (Decks, Karten, Münzen, Juwelen, Fortschritt, Statistiken), Spielername und Trophäenzahl.</li>
+<li>Aktivitätsdaten: Zeitpunkt der letzten Aktivität und der aktuell geöffnete Spielbildschirm. Diese werden bei geöffnetem Spiel regelmäßig (etwa alle 45 Sekunden) aktualisiert, damit der Betreiber erkennen kann, ob das Spiel gerade genutzt wird.</li>
+<li>Von Firebase technisch verarbeitete Verbindungsdaten (u. a. IP-Adresse).</li></ul>
+<p><b>Zweck:</b> Bereitstellung des Kontos, Sichern und Wiederherstellen deines Spielstands, geräteübergreifendes Spielen, Betrieb und Weiterentwicklung des Spiels.</p>
+<p><b>Rechtsgrundlage:</b> Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag über die Konto-Funktion); für die Aktivitätsdaten Art. 6 Abs. 1 lit. f DSGVO (Interesse am Betrieb und an der Fehlererkennung).</p>
+<p><b>Empfänger / Drittland:</b> Google als Auftragsverarbeiter. Eine Übermittlung in die USA kann nicht ausgeschlossen werden; sie erfolgt auf Grundlage des EU-US Data Privacy Frameworks bzw. von Standardvertragsklauseln. Speicherort der Datenbank: <span class="todo">[Region eintragen, z. B. europe-west3 (Frankfurt)]</span>.</p>
+<p><b>Einsicht durch den Betreiber:</b> Der Betreiber kann über eine geschützte Verwaltungsansicht Spielername, Trophäen, Status und Spielstand der Konten einsehen. Die Konto-Daten sind für andere Spieler nicht sichtbar.</p>
+<p><b>Dauer:</b> Bis du dein Konto löschen lässt. Auf Anfrage (siehe Abschnitt 9) werden Konto und Spielstand gelöscht.</p></section>
+
+<section><h2>7. Skripte von Google (Firebase)</h2>
+<p>Die Firebase-Bibliotheken werden von <code>www.gstatic.com</code> (Google) nachgeladen, sobald die Konto-Funktion genutzt wird. Dabei wird deine IP-Adresse an Google übertragen. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO.</p></section>
+
+<section><h2>8. Kinder und Jugendliche</h2>
+<p>Das Spiel richtet sich auch an junge Spieler. Kinder und Jugendliche unter 16 Jahren sollten ein Konto nur mit Zustimmung ihrer Eltern oder Erziehungsberechtigten anlegen. Das Spiel kann ohne Konto vollständig genutzt werden. Bitte wähle als Spielernamen keinen echten vollständigen Namen.</p></section>
+
+<section><h2>9. Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen Verarbeitungen auf Grundlage berechtigter Interessen (Art. 21 DSGVO). Schreibe dazu einfach an die oben genannte E-Mail-Adresse (bitte mit der E-Mail-Adresse deines Kontos).</p>
+<p>Du hast außerdem das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren, z. B. bei der Behörde deines Bundeslandes: <span class="todo">[zuständige Landesdatenschutzbehörde eintragen]</span>.</p>
+<p>Eine automatisierte Entscheidungsfindung oder Profilbildung findet nicht statt.</p></section>
+
+<section><h2>10. Änderungen</h2>
+<p>Wenn sich das Spiel oder die Rechtslage ändert, passe ich diese Erklärung an. Es gilt die jeweils hier veröffentlichte Fassung.</p></section>
+</main></body></html>
