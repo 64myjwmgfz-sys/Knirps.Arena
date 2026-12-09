@@ -2462,6 +2462,7 @@ button.pslot b { font-size: 12.5px; }
 .ready svg{width:30px;height:30px;filter:drop-shadow(0 1px 0 rgba(255,255,255,.5))}
 .ready:active{transform:translateY(4px);box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(120,60,0,.35),0 2px 0 #2A1A0E,0 4px 6px rgba(0,0,0,.25)}
 .ready:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ready:disabled{opacity:.5;filter:grayscale(.85)}.ready:disabled:active{transform:none}
 /* Leiste v3: Knöpfe größer, Leiste kompakter und tiefer, Holzstreifen unten weg, Musik-Knopf oben links */
 .dock{padding:0 8px calc(env(safe-area-inset-bottom,0px) + 2px)}
 .tray{box-shadow:inset 0 9px 0 #EC9A46,inset 0 12px 0 #2A1A0E,0 2px 0 #2A1A0E}
@@ -2590,7 +2591,7 @@ body.in-game .app.col ~ #musbtn{top:calc(env(safe-area-inset-top,0px) + 74px)}
               blurb: 'Kleine Kämpferin in goldener Rüstung mit langem, silbernem Schwert. Schlägt zügig zu und heilt nach 5 Hieben sich und ihre Nachbarn.' },
     godessa: { name: 'Godessa', cost: 3, hp: 34, atk: 6, range: 3, ai: 7, mi: 5, color: '#F2C230', fx: 'gspear',
               hspear: { every: 5, heal: 22, rage: 3, rageLong: 7, name: 'Heilungsspeer' },
-              blurb: 'Kleine Speerwerferin mit weißem Haar, goldener Kapuze und goldenem Umhang. Wirft goldene Speere auf 3 Felder. Nach 5 Treffern wirft sie einen leuchtenden Heilungsspeer auf den Verbündeten mit den wenigsten Leben.' },
+              blurb: 'Kleine Speerwerferin mit weißem Haar, goldener Kapuze und goldenem Umhang. Wirft goldene Speere auf 3 Felder. Nach 5 Treffern wirft sie einen leuchtenden Heilungsspeer auf den Verbündeten, der prozentual am wenigsten Leben hat.' },
     ritter: { name: 'Ritter', cost: 3, hp: 44, atk: 5, range: 1, ai: 8, mi: 5, color: '#8C97A5', front: true, fx: 'ritterslash',
               ironwill: { secs: 5, reduce: 0.7, lv: 1, name: 'Eiserne Wacht', allyLv: 3, allyReduce: 0.4 },
               fury: { lv: 2, tempo: 1.3, secs: 10, name: 'Kampfeswut' },
@@ -3601,7 +3602,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
     var el = $('actions'), prep = S.phase === 'prep', u = selUnit();
     $('side').innerHTML = '<div class="flask" role="img" aria-label="Knirpsaft: ' + S.gold + '">' + flaskSvg(S.gold) + '<b class="n' + (S.gold >= 10 ? ' two' : '') + '">' + S.gold + '</b></div>' +
       '<button class="roll" data-act="reroll" aria-label="Shop mischen, gratis (ab Runde 3 zweimal pro Runde)"' + (!prep || rollsLeft() <= 0 ? ' disabled' : '') + '>' + ROLLSVG + '<span class="coin free">' + (rollMax() === 1 && !S.rolled ? 'Gratis' : rollsLeft() + '×') + '</span></button>';
-    var readyH = S.phase === 'prep' ? '<button class="ready" data-act="fight" aria-label="Bereit" title="Bereit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '';
+    var readyH = S.phase === 'prep' ? '<button class="ready" data-act="fight"' + (tutReadyLocked() ? ' disabled' : '') + ' aria-label="Bereit" title="Bereit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>' : '';
     $('side').insertAdjacentHTML('beforeend', readyH);
     if (S.phase === 'battle') {
       el.hidden = false;
@@ -4179,6 +4180,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
       return render();
     }
     if (a === 'fight') {
+      if (tutReadyLocked()) return; /* im Tutorial erst nach dem Bereit-Schritt, wenn der Text fertig ist */
       if (!S.team.length) { S.msg = 'Platziere zuerst mindestens eine Figur.'; return renderInfo(); }
       startBattle();
     }
@@ -4190,6 +4192,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
     S.ghosts = S.enemy.map(function (u) { return { x: u.x, y: u.y, type: u.type, level: u.level }; });
     S.runtime = S.team.concat(S.enemy).map(function (u) {
       var st = stats(u);
+      if (S.tut && S.round === 3 && u.team === 'e') st = tutWeak(st); /* Tutorial Runde 3: der Bot ist so schwach, dass der Sieg sicher ist */
       return { id: u.id, type: u.type, level: u.level, hl: u.hl, team: u.team, x: u.x, y: u.y,
                hp: st.hp, max: st.hp, atk: st.atk, heal: st.heal, range: st.range + ((TYPES[u.type].reach && (u.level || 0) >= TYPES[u.type].reach.lv) ? TYPES[u.type].reach.add : 0),
                ai: st.ai, mi: st.mi, cd: rnd(3), charge: 0, vis: 0, nAtk: 0, guardT: 0, guardVis: false, el: null,
@@ -6604,7 +6607,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
       }
       var hsp = TYPES[u.type].hspear;
       if (hsp && (u.hitN || 0) >= hsp.every) {
-        var weak = S.runtime.filter(function (a) { return a.hp > 0 && a.team === u.team && a !== u && !(a.digT > 0) && !a.away && a.hp < a.max; }).sort(function (a, b) { return a.hp - b.hp; })[0];
+        var weak = S.runtime.filter(function (a) { return a.hp > 0 && a.team === u.team && a !== u && !(a.digT > 0) && !a.away && a.hp < a.max; }).sort(function (a, b) { return a.hp / a.max - b.hp / b.max; })[0];
         if (weak) { u.hitN = 0; setCharge(u, 0); healSpear(u, weak); u.cd = u.ai; u.cdTot = 0; return; }
       }
       var foes = S.runtime.filter(function (e) { return e.hp > 0 && e.team !== u.team && !(e.digT > 0); });
@@ -6683,7 +6686,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
     return my === token && S.phase === 'battle';
   }
   async function suddenDeath(my) {
-    // Alle Figuren frieren ein, dann bekommen alle gleichzeitig Schaden (in % ihrer Maximal-LP)
+    // Alle Figuren frieren ein, dann bekommen alle gleichzeitig Schaden (10 LP pro Tick)
     sdCount(null);
     board.classList.add('sd');
     var bn = document.createElement('div'); bn.className = 'sdbanner'; bn.textContent = 'Sudden Death!';
@@ -6695,7 +6698,7 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
       var ph0 = 0, eh0 = 0;
       aliveUnits().forEach(function (u) { if (u.team === 'p') ph0 += u.hp; else eh0 += u.hp; });
       aliveUnits().forEach(function (u) {
-        var d = Math.max(1, Math.ceil(u.max * 0.2));
+        var d = 10;
         u.hp = Math.max(0, u.hp - d);
         showHit(u, { x: 0, y: 1 }, d, 1.1);
       });
@@ -7419,21 +7422,25 @@ CH.shieldS = '<svg viewBox="0 0 64 64" overflow="visible" xmlns="http://www.w3.o
   var NAME_KEY = 'knirps-arena-name';
   S.name = 'Spieler'; S.editName = false;
   try { var nm = localStorage.getItem(NAME_KEY); if (nm && nm.trim()) S.name = nm.trim().slice(0, 16); } catch (e) {}
-  function saveName(v) {
+  function saveName(v, done) {
     v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 16);
-    if (!v || v === S.name) { S.editName = false; S.nameMsg = ''; renderMenu(); return; }
+    var first = !nameSet(), free = first || nameChg() < 1; /* erster Name ist gratis, dann eine kostenlose Aenderung, danach kostet jede Aenderung Juwelen */
+    if (!v || v === S.name) { if (v && first && done) setNameSet(); S.editName = false; S.nameMsg = ''; renderMenu(); nwSync(); if (done) done(); return; }
+    if (!free && (S.gems || 0) < NAME_PRICE) { S.nameMsg = 'Dafür fehlen dir ' + (NAME_PRICE - (S.gems || 0)) + ' Juwelen.'; S.editName = true; renderMenu(); nwSync(); return; }
     var old = S.name;
     function apply() {
       S.name = v; try { localStorage.setItem(NAME_KEY, v); } catch (e) {}
+      if (first) setNameSet(); else if (free) setNameChg(1); else { S.gems -= NAME_PRICE; saveWallet(); }
       S.editName = false; S.nameMsg = '';
       if (S.cl && S.cl.user && S.cl.db && old && nameKey(old) !== 'spieler' && nameKey(old) !== nameKey(v)) { try { S.cl.db.collection('names').doc(nameKey(old)).delete().catch(function () {}); } catch (e) {} }
-      renderMenu(); if (typeof clLadder === 'function') clLadder(true);
+      renderMenu(); nwSync(); if (typeof clLadder === 'function') clLadder(true);
+      if (done) done();
     }
     if (S.cl && S.cl.user && S.cl.ready && nameKey(v) !== 'spieler') {
-      S.nameMsg = 'Prüfe, ob der Name frei ist …'; renderMenu();
+      S.nameMsg = 'Prüfe, ob der Name frei ist …'; renderMenu(); nwSync();
       clClaimName(v, function (ok, e) {
         if (ok) apply();
-        else { S.nameMsg = e && e.code === 'name-taken' ? 'Dieser Name ist schon vergeben.' : 'Der Name konnte nicht geprüft werden. Bitte später nochmal versuchen.'; S.editName = true; renderMenu(); var ni = document.getElementById('nameinp'); if (ni) { ni.focus(); ni.select(); } }
+        else { S.nameMsg = e && e.code === 'name-taken' ? 'Dieser Name ist schon vergeben.' : 'Der Name konnte nicht geprüft werden. Bitte später nochmal versuchen.'; S.editName = true; renderMenu(); nwSync(); var ni = document.getElementById('nameinp'); if (ni) { ni.focus(); ni.select(); } }
       });
     } else apply();
   }
@@ -7960,7 +7967,7 @@ function cmodalHtml(k) {
       if (t.rage) sx += '<div class="abil"><b>Einzelgänger-Wut (★)</b><p>Steht er zu Rundenbeginn allein, hat er 10 Sekunden lang 30 % mehr Angriffs- und Bewegungstempo. Jeder Kill füllt die Wut um die Hälfte wieder auf.</p></div>';
       if (t.dig) sx += '<div class="abil"><b>' + t.dig.name + '</b><p>' + t.dig.desc + '</p></div>';
       if (t.opener) sx += '<div class="abil"><b>' + t.opener.name + '</b><p>' + t.opener.desc + '</p><p><b>' + (t.opener.label || 'Superschuss') + ': ' + [0, 1, 2, 3].map(function (lv) { return stats({ type: k, level: lv }).atk * t.opener.mult; }).join(' / ') + '</b> (Start / ★ / ★★ / ★★★)</p></div>';
-      if (t.hspear) sx += '<div class="abil"><b>' + t.hspear.name + '</b><p>Nach ' + t.hspear.every + ' Treffern wirft sie einen leuchtenden goldenen Speer auf den verletzten Verbündeten mit den wenigsten Leben und heilt ihn. Der Speer fliegt danach quer über den ganzen Bildschirm weiter. Heilt ' + [0, 1, 2, 3].map(function (lv) { return Math.round(t.hspear.heal * LV[lv]); }).join(' / ') + ' Trefferpunkte. Ab 1 Stern gibt er dem Ziel kurz Wut, ab 2 Sternen heilt er auch links und rechts daneben, ab 3 Sternen das ganze 3×3-Feld, und die Wut hält länger.</p></div>';
+      if (t.hspear) sx += '<div class="abil"><b>' + t.hspear.name + '</b><p>Nach ' + t.hspear.every + ' Treffern wirft sie einen leuchtenden goldenen Speer auf den verletzten Verbündeten, der prozentual am wenigsten Leben hat, und heilt ihn. Der Speer fliegt danach quer über den ganzen Bildschirm weiter. Heilt ' + [0, 1, 2, 3].map(function (lv) { return Math.round(t.hspear.heal * LV[lv]); }).join(' / ') + ' Trefferpunkte. Ab 1 Stern gibt er dem Ziel kurz Wut, ab 2 Sternen heilt er auch links und rechts daneben, ab 3 Sternen das ganze 3×3-Feld, und die Wut hält länger.</p></div>';
       if (t.heal) sx += '<div class="abil"><b>Heilung</b><p>Heilt den am stärksten verletzten Verbündeten in Reichweite.</p></div>';
       if (t.potion) sx += '<div class="abil"><b>' + t.potion.name + '</b><p>' + t.potion.desc + ' Heilt ' + [0, 1, 2, 3].map(function (lv) { return Math.round(t.potion.heal * LV[lv]); }).join(' / ') + ' Trefferpunkte.</p></div>';
       if (S.cpage === 'stats') { pageStats = true; extra = sx; }
@@ -8306,7 +8313,7 @@ function cmodalHtml(k) {
     return '<button class="backbtn" data-tab="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Zurück</button>' +
       '<div><h2 class="mtitle">Konto</h2><p class="msub">Dein Stand in der Knirps-Arena.</p></div>' +
       '<div class="panel accf"><small class="accl">Spielername</small>' +
-      (S.editName ? '<div class="accrow"><input id="nameinp" class="accinp" maxlength="16" value="' + S.name.replace(/"/g, '&quot;') + '" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="accbtn" data-namesave="1" aria-label="Speichern">' + mi('check') + '</button></div>'
+      (S.editName ? '<div class="accrow"><input id="nameinp" class="accinp" maxlength="16" value="' + S.name.replace(/"/g, '&quot;') + '" autocomplete="off" autocapitalize="words" spellcheck="false"><button class="accbtn" data-namesave="1" aria-label="Speichern">' + mi('check') + '</button></div>' + '<p class="nhint">' + nameHint() + '</p>'
         : '<div class="accrow"><b class="accval">' + S.name.replace(/</g, '&lt;') + '</b><button class="accbtn" data-nameedit="1" aria-label="Spielernamen bearbeiten">' + mi('pencil') + '</button></div>') + (S.nameMsg ? '<p class="clmsg">' + S.nameMsg + '</p>' : '') + '</div>' +
       clHtml() +
       '<div class="sg">' +
@@ -8861,21 +8868,21 @@ function cmodalHtml(k) {
       { t: 'Den Weckruf haben nicht nur Helden, sondern auch Knirpse wie Bolzo. Er wirkt zu Beginn jeder Runde, ohne dass du etwas tun musst.', tap: true, pose: 'open' },
       { t: 'Bolzos Weckruf heißt Riesenpfeil: Er schießt zu Rundenbeginn einen Pfeil durch seine ganze Spalte. Jeder Gegner dort erleidet das Doppelte seines normalen Angriffs.', tap: true, pose: 'point' },
       { t: 'Zieh Bolzo aus dem Shop auf ein freies Feld, dann ist er gekauft.', hand: { from: 0, to: [3, 5] }, until: 'place' },
-      { t: 'Die Holzroboter stehen in den beiden vorderen Reihen. Drück auf Bereit!', press: true, until: 'battle', pose: 'point' }
+      { t: 'Fünf Holzroboter stehen jetzt in einer Reihe. Drück auf Bereit!', press: true, until: 'battle', pose: 'point' }
     ],
     3: [
       { t: 'Runde 3 von 3. Heute lernst du, wie du Figuren verbesserst.', tap: true, pose: 'open' },
       { t: 'Dafür gibt es Sterne. Ziehst du eine Figur auf eine gleiche Figur derselben Stufe, verbinden sich beide, und die Figur bekommt einen Stern mehr.', tap: true, pose: 'open' },
       { t: 'Hier steht schon eine Bogi. Zieh die Bogi aus dem Shop auf sie.', hand: { from: 0, to: 'archer' }, until: 'merge', shop: 'archer' },
       { t: 'Die Bogi hat jetzt einen Stern und ist stärker: Sie hat mehr Leben und macht mehr Schaden.', tap: true, pose: 'open' },
-      { t: 'Jetzt kämpfen deine Figuren gegen die Holzroboter. Drück auf Bereit!', press: true, until: 'battle', pose: 'point' }
+      { t: 'Jetzt tritt ein echter Bot gegen dich an. Er kauft und stellt seine Figuren auf, so wie du. Drück auf Bereit!', press: true, until: 'battle', pose: 'point' }
     ],
-    end: [
-      { t: 'Geschafft! Das Tutorial ist vorbei. Viel Spaß beim Spielen!', tap: true, end: true }
+    post: [
+      { t: 'Glückwunsch zum Sieg! Du hast gewonnen.', tap: true, pose: 'open', end: true }
     ]
   };
   (function () {
-    var svg = '<svg width="64" height="64" viewBox="0 0 64 64" overflow="visible"><g transform="translate(32 62) scale(0.78) translate(-32 -62)"><ellipse cx="32" cy="61" rx="15" ry="3" fill="#0005"/><rect x="25" y="46" width="6" height="12" rx="2" fill="#8B5A2B" stroke="#4A2E14" stroke-width="1.5"/><rect x="33" y="46" width="6" height="12" rx="2" fill="#8B5A2B" stroke="#4A2E14" stroke-width="1.5"/><rect x="21" y="27" width="22" height="21" rx="3" fill="#B07A3F" stroke="#4A2E14" stroke-width="1.5"/><path d="M25 33h14M25 38h14M25 43h14" stroke="#8A5A2B" stroke-width="1" opacity=".6"/><rect x="15" y="29" width="6" height="13" rx="3" fill="#C89359" stroke="#4A2E14" stroke-width="1.5"/><rect x="43" y="29" width="6" height="13" rx="3" fill="#C89359" stroke="#4A2E14" stroke-width="1.5"/><rect x="23" y="11" width="18" height="16" rx="3" fill="#C89359" stroke="#4A2E14" stroke-width="1.5"/><circle cx="28" cy="18" r="2.2" fill="#2A1A0C"/><circle cx="36" cy="18" r="2.2" fill="#2A1A0C"/><path d="M28 23h8" stroke="#2A1A0C" stroke-width="1.5" stroke-linecap="round"/><rect x="31" y="6" width="2" height="5" fill="#5A3A1E"/><circle cx="32" cy="6" r="2" fill="#E0A24A" stroke="#4A2E14" stroke-width="1"/><rect x="48" y="14" width="3" height="26" fill="#D9B07A" stroke="#4A2E14" stroke-width="1.2"/><rect x="44" y="40" width="11" height="3" rx="1" fill="#6B4423" stroke="#4A2E14" stroke-width="1"/><rect x="47.5" y="43" width="4" height="7" rx="1.5" fill="#6B4423" stroke="#4A2E14" stroke-width="1"/></g></svg>';
+    var svg = '<svg width="64" height="64" viewBox="0 0 64 64" overflow="visible"><image href="data:image/webp;base64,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" x="0" y="0" width="64" height="64"/></svg>';
     ['', 'B', 'S', 'P', 'BP', 'SP'].forEach(function (s) { CH['dummy' + s] = svg; });
   })();
   /* ---------- Umsehen: nach kurzer Ruhe schauen Figuren kurz um sich ---------- */
@@ -8986,6 +8993,9 @@ function cmodalHtml(k) {
   var tutMo = false, tutTyp = null, tutShownT = null;
   function tutGuideSrc(st) { var v = GUIDE_SRC[st.pose || 'open']; return tutMo ? v.o : v.c; }
   function tutCurStep() { return S.tut && S.tut.steps && S.tut.steps[S.tut.i]; }
+  /* Bereit ist im Tutorial gesperrt, bis der Text fertig geschrieben ist und der aktuelle Schritt ein Bereit-Schritt ist (dann sind alle Aufgaben davor erledigt) */
+  function tutReadyLocked() { var st = tutCurStep(); return !!S.tut && !(st && st.press && !tutTyp); }
+  function tutSyncReady() { var rb = document.querySelector('#side .ready'); if (rb) rb.disabled = tutReadyLocked(); }
   function tutMouthTick() {
     var st = tutCurStep(), g = document.querySelector('#tutor .tguide');
     if (!st || !g || g.hidden || !tutTyp) return; /* Mund bewegt sich nur, solange Buchstaben kommen */
@@ -8997,6 +9007,7 @@ function cmodalHtml(k) {
     tutMo = false;
     if (st && g && !g.hidden) g.setAttribute('src', (GUIDE_SRC[st.pose || 'open'] || GUIDE_SRC.open).c);
     if (th) th.textContent = st && st.tap ? 'Tippen zum Weiter' : '';
+    tutShow(); /* erst jetzt Pfeil/Hand und Bereit-Sperre aktualisieren */
   }
   function tutTypeTick() {
     var t = tutTyp; if (!t) return;
@@ -9026,9 +9037,10 @@ function cmodalHtml(k) {
     if (!st || !bub || !gu || gu.hidden) return;
     var tt = bub.querySelector('.tt'), cur = tt.textContent;
     tt.textContent = st.t;
-    var gr = document.querySelector('.tile[data-x="2"][data-y="5"]');
-    var shop = document.getElementById('shop'), sr = shop ? shop.getBoundingClientRect().top : innerHeight - 260;
-    var bt = gr ? gr.getBoundingClientRect().bottom + 6 : 300;
+    var onGame = S.screen === 'game'; /* in der Lobby (nach dem Tutorial) gibt es kein Spielfeld: Sprechblase in die Mitte */
+    var gr = onGame ? document.querySelector('.tile[data-x="2"][data-y="5"]') : null;
+    var shop = onGame ? document.getElementById('shop') : null, sr = shop ? shop.getBoundingClientRect().top : innerHeight - 260;
+    var bt = gr ? gr.getBoundingClientRect().bottom + 6 : Math.round(innerHeight * 0.45);
     bub.style.left = '96px'; bub.style.right = '14px'; bub.style.top = bt + 'px';
     var bh = bub.getBoundingClientRect().height;
     tt.textContent = cur;
@@ -9040,11 +9052,12 @@ function cmodalHtml(k) {
     var el = tutOverlay();
     document.body.classList.toggle('tut', !!S.tut);
     var st = S.tut && S.tut.steps && S.tut.steps[S.tut.i];
-    if (!S.tut || !st || S.screen !== 'game') { el.hidden = true; el.classList.remove('tap'); return; }
+    if (!S.tut || !st || (S.screen !== 'game' && !S.tut.post)) { el.hidden = true; el.classList.remove('tap'); tutSyncReady(); return; }
     el.hidden = false;
     el.classList.toggle('tap', !!st.tap);
     var bub = el.querySelector('.tbub'), gu = el.querySelector('.tguide');
     if (st.t !== tutShownT) { tutShownT = st.t; tutTypeStart(st.t); }
+    tutSyncReady();
     var withGuide = st.guide !== false && !st.hand;
     gu.hidden = !withGuide;
     bub.classList.toggle('side', withGuide);
@@ -9056,6 +9069,7 @@ function cmodalHtml(k) {
     }
     var hand = el.querySelector('.thand'), arrow = el.querySelector('.tarrow');
     var rb = st.press ? document.querySelector('#side .ready') : null;
+    if (rb && tutTyp) { arrow.hidden = true; hand.hidden = true; return; } /* Pfeil und Hand erst, wenn der Text fertig ist */
     if (rb) { /* Bereit-Knopf: Pfeil darauf, Hand tippt drauf */
       var r = rb.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       arrow.hidden = false; arrow.style.left = (cx - 13) + 'px'; arrow.style.top = (r.top - 50) + 'px';
@@ -9084,7 +9098,7 @@ function cmodalHtml(k) {
     if (tutTyp) return tutFinishType(); /* Tippen während des Schreibens zeigt den ganzen Text */
     var st = S.tut.steps[S.tut.i];
     if (!st || !st.tap) return;
-    if (st.end) return tutFinish();
+    if (st.end) return S.tut.post ? postEnd() : tutFinish();
     tutAdvance();
   }
   function tutCheck() {
@@ -9104,16 +9118,17 @@ function cmodalHtml(k) {
   }
   function tutSetup(r) {
     S.shop = [{ type: null, sold: true }, { type: null, sold: true }, { type: null, sold: true }];
-    /* Holzroboter: Runde 1 zwei Stück, Runde 2 je fünf in den beiden vorderen Reihen plus je einer in den zwei hintersten */
+    /* Holzroboter: Runde 1 zwei Stück, Runde 2 eine volle Reihe (die zweitvorderste). Runde 3: ein echter Bot wie im normalen Spiel, Stärke wie Runde 1, ohne Geister vorab */
     var rob = function (x, y) { return { id: S.nextId++, type: 'dummy', level: 0, hl: 1, team: 'e', x: x, y: y }; };
     S.enemy = [];
-    if (r === 2) {
-      [3, 2].forEach(function (y) { for (var x = 0; x < COLS; x++) S.enemy.push(rob(x, y)); });
-      [1, 0].forEach(function (y) { S.enemy.push(rob(2, y)); });
-    } else { S.enemy.push(rob(1, 2), rob(3, 2)); }
-    S.ghosts = S.enemy.map(function (u) { return { x: u.x, y: u.y, type: u.type, level: u.level }; });
-    S.bot = { deck: [], heroKey: null, gold: 0, team: S.enemy };
-    S.botName = 'Trainingsbot';
+    if (r === 3) { S.bot = makeBot(); botTurn(1); S.enemy = S.bot.team; }
+    else {
+      if (r === 2) { for (var x = 0; x < COLS; x++) S.enemy.push(rob(x, 2)); }
+      else { S.enemy.push(rob(1, 2), rob(3, 2)); }
+      S.bot = { deck: [], heroKey: null, gold: 0, team: S.enemy };
+      S.botName = 'Trainingsbot';
+    }
+    S.ghosts = r === 3 ? [] : S.enemy.map(function (u) { return { x: u.x, y: u.y, type: u.type, level: u.level }; });
     S.round = r; S.sel = null; S.msg = ''; S.result = null; S.rolled = false; S.phase = 'prep';
     if (r === 3 && !fielded('archer')) { /* Wurde die Bogi verkauft, steht für die Lektion eine neue auf dem Feld */
       var fr = tutFree();
@@ -9123,22 +9138,96 @@ function cmodalHtml(k) {
   }
   function startTut() {
     S.inGame = true; S.runDeck = []; S.lives = LIVES; S.botLives = LIVES; S.gold = income(1);
-    S.team = [{ id: S.nextId++, type: 'shield', level: 0, hl: heroLv('shield'), team: 'p', x: 2, y: PROW + 1 }];
+    S.team = [{ id: S.nextId++, type: 'shield', level: 1, hl: heroLv('shield'), team: 'p', x: 2, y: PROW + 1 }]; /* Goldo startet im Tutorial mit Stufe 1 */
     S.ghosts = []; S.msg = ''; S.result = null; S.speed = 1; S.rolled = false; S.paused = false;
     S.tut = { i: 0, base: 0, steps: [] };
     tutSetup(1);
     showScreen('game');
   }
   function tutNext() {
-    if (S.round >= 3) { S.tut.steps = TUT.end; S.tut.i = 0; S.phase = 'prep'; S.result = null; return render(); }
+    if (S.round >= 3) return tutFinish(); /* nach Runde 3 direkt zurück in die Lobby */
     S.gold += income(S.round + 1);
     tutSetup(S.round + 1); render();
   }
   function tutFinish() {
-    try { localStorage.setItem(TUT_KEY, '1'); } catch (e) {}
+    try { localStorage.setItem(TUT_KEY, '1'); localStorage.setItem(POST_KEY, '1'); } catch (e) {}
     S.tut = null; S.inGame = false; S.phase = 'prep'; S.result = null; S.sel = null; token++;
-    tutShow(); renderHud();
+    tutShow(); renderHud(); renderVeil(); /* Rundenbanner der letzten Runde wegräumen, sonst deckt er die Lobby ab */
     showScreen('menu');
+    postStart();
+  }
+
+  /* ---------- Nach dem Tutorial: die Erklärerin gratuliert in der Lobby, danach ein großes Fenster für den Namen ---------- */
+  var TUT_BOT_MUL = 0.2; /* Tutorial Runde 3: Leben und Schaden des Bots nur ein Fünftel */
+  function tutWeak(st) {
+    return { hp: Math.max(1, Math.round(st.hp * TUT_BOT_MUL)), atk: Math.max(1, Math.round(st.atk * TUT_BOT_MUL)),
+      heal: st.heal ? Math.max(1, Math.round(st.heal * TUT_BOT_MUL)) : 0, range: st.range, ai: st.ai, mi: st.mi };
+  }
+  /* Namensregeln: der erste Name ist gratis, danach eine kostenlose Änderung, danach kostet jede Änderung Juwelen */
+  var NAME_PRICE = 40, NAME_SET_KEY = 'knirps-arena-named', NAME_CHG_KEY = 'knirps-arena-namechg', POST_KEY = 'knirps-arena-post';
+  function nameSet() { try { return localStorage.getItem(NAME_SET_KEY) === '1'; } catch (e) { return true; } }
+  function setNameSet() { try { localStorage.setItem(NAME_SET_KEY, '1'); } catch (e) {} }
+  function nameChg() { try { return +localStorage.getItem(NAME_CHG_KEY) || 0; } catch (e) { return 1; } }
+  function setNameChg(n) { try { localStorage.setItem(NAME_CHG_KEY, String(n)); } catch (e) {} }
+  function postPending() { try { return localStorage.getItem(POST_KEY) === '1'; } catch (e) { return false; } }
+  function nameHint() {
+    return nameChg() < 1 ? 'Du kannst deinen Namen einmal kostenlos ändern. Danach kostet jede Änderung ' + NAME_PRICE + ' Juwelen.'
+      : 'Jede Namensänderung kostet ' + NAME_PRICE + ' Juwelen.';
+  }
+  function postStart() {
+    if (!tutDone() || !postPending() || nameSet() || S.tut) return;
+    S.tut = { i: 0, base: 0, steps: TUT.post, post: true };
+    tutShow();
+  }
+  function postEnd() { S.tut = null; tutShow(); nameWinOpen(); }
+  function nameWinBuild() {
+    if (document.getElementById('namewin')) return;
+    var css = document.createElement('style');
+    css.textContent = '#namewin{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:rgba(20,30,20,.6)}' +
+      '#namewin[hidden]{display:none}' +
+      '#namewin .nwcard{box-sizing:border-box;width:100%;max-width:440px;background:#FFFDF4;color:#1B2630;border:3px solid #1B2630;border-radius:22px;padding:26px 22px 22px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:14px}' +
+      '#namewin .nwt{margin:0;font-family:var(--font-display,inherit);font-weight:400;font-size:30px;line-height:1.1;text-align:center;text-wrap:balance}' +
+      '#namewin .nwinp{box-sizing:border-box;width:100%;min-width:0;font-family:inherit;font-size:22px;font-weight:700;padding:14px 16px;border:2px solid #1B2630;border-radius:14px;background:#fff;color:#1B2630}' +
+      '#namewin .nwh{margin:0;font-size:15px;font-weight:700;line-height:1.4;color:#5A4B30}' +
+      '#namewin .nwm{margin:0;font-size:14px;font-weight:800;line-height:1.35;color:#B3261E}' +
+      '#namewin .nwm:empty{display:none}' +
+      '#namewin .nwbtn{width:100%}' +
+      '.nhint{margin:6px 0 0;font-size:13px;font-weight:600;line-height:1.35;opacity:.8}';
+    document.head.appendChild(css);
+    var el = document.createElement('div');
+    el.id = 'namewin'; el.hidden = true;
+    el.innerHTML = '<div class="nwcard" role="dialog" aria-modal="true" aria-labelledby="nwt">' +
+      '<h2 class="nwt" id="nwt">Wie heißt du?</h2>' +
+      '<input id="nwinp" class="nwinp" maxlength="16" placeholder="Dein Name" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Dein Name">' +
+      '<p class="nwh" id="nwh"></p>' +
+      '<p class="nwm" id="nwm" role="status"></p>' +
+      '<button class="cta nwbtn" id="nwbtn" type="button">Weiter</button></div>';
+    document.body.appendChild(el);
+    el.querySelector('#nwbtn').addEventListener('click', nameWinSubmit);
+    el.querySelector('#nwinp').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); nameWinSubmit(); } });
+  }
+  function nameWinOpen() {
+    nameWinBuild();
+    var el = document.getElementById('namewin'), inp = document.getElementById('nwinp');
+    if (!el || !inp) return;
+    S.nameMsg = ''; inp.value = ''; el.hidden = false; nwSync();
+    setTimeout(function () { inp.focus(); }, 80);
+  }
+  function nameWinClose() {
+    var el = document.getElementById('namewin'); if (el) el.hidden = true;
+    S.nameMsg = ''; try { localStorage.removeItem(POST_KEY); } catch (e) {}
+  }
+  function nameWinSubmit() {
+    var inp = document.getElementById('nwinp'); if (!inp) return;
+    var v = String(inp.value || '').replace(/\s+/g, ' ').trim();
+    if (!v) { S.nameMsg = 'Bitte gib einen Namen ein.'; return nwSync(); }
+    saveName(v, nameWinClose);
+  }
+  function nwSync() {
+    var el = document.getElementById('namewin'); if (!el || el.hidden) return;
+    var m = document.getElementById('nwm'), h = document.getElementById('nwh');
+    if (m) m.textContent = S.nameMsg || '';
+    if (h) h.textContent = nameHint();
   }
 
   function startRun(showIntro) {
@@ -9384,7 +9473,9 @@ function cmodalHtml(k) {
   })();
   newGame(false);
   showScreen('menu');
+  nameWinBuild();
   if (!tutDone() && hasConsent()) startRun(false);
+  if (tutDone() && postPending() && !nameSet()) postStart(); /* Abschluss des Tutorials nicht zu Ende gebracht: jetzt nachholen */
 })();
 </script>
 <script>try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}}catch(e){}</script>
